@@ -6,6 +6,13 @@ class RunInput(BaseModel):
     parameter: int = Field(strict=True, ge=1)
 
 
+class SnapshotState(BaseModel):
+    side: str
+    digest: str
+    state: str
+    label: str
+
+
 class RunEntry(BaseModel):
     id: int
     case_id: int
@@ -18,3 +25,4 @@ class RunEntry(BaseModel):
     result: dict | None
     failure: str | None
     digest: str | None
+    snapshots: list[SnapshotState] = []

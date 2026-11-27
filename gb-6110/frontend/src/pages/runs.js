@@ -2,13 +2,21 @@ import { api } from "../api/workbench.js";
 import { empty, pageHeading, section } from "../components/common/panel.js";
 import { status } from "../components/common/status.js";
 import { table } from "../components/common/table.js";
+import { Sides } from "../constants/states.js";
 import { poll } from "../hooks/poll.js";
 import { el } from "../utils/dom.js";
 import { time } from "../utils/format.js";
 
+function snapshotStates(run) {
+  if (!run.snapshots?.length) return null;
+  return el("ul", {class: "snapshot-states"}, run.snapshots.map(item =>
+    el("li", {}, `${Sides[item.side] || item.side} ${item.digest.slice(0, 12)}… · ${item.label}`)));
+}
+
 function reportState(run) {
   return el("div", {class: "stack", id: "run-state"}, status(run.status),
     el("p", {}, run.status === "queued" ? "后台正在处理，页面会自动更新。" : run.failure || run.result?.summary),
+    snapshotStates(run),
     run.status === "done" ? el("a", {class: "button", href: `#evidence/${run.id}`}, "查看业务证据") : null);
 }
 

@@ -2,9 +2,10 @@ from fastapi import APIRouter, Depends, Query
 from sqlalchemy import text
 
 from src.config.resources import cache, engine
-from src.controllers.access import identity
+from src.controllers.access import identity, operator
 from src.domain.scenario import CONFIG
 from src.services.audit import history
+from src.services.snapshots import sweep
 
 router = APIRouter(tags=["System"])
 
@@ -26,3 +27,8 @@ def workbench():
 def recent_events(limit: int = Query(default=25, ge=1, le=100)):
     with engine.connect() as db:
         return history(db, limit)
+
+
+@router.post("/maintenance/sweep", dependencies=[Depends(operator)])
+def sweep_now():
+    return sweep()

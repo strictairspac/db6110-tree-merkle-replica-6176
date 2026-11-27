@@ -1,29 +1,26 @@
 import json
 from sqlalchemy import func, select
-from sqlalchemy.dialects.mysql import insert as mysql_insert
-from sqlalchemy.dialects.postgresql import insert as pg_insert
 
-from migrations.v001_workbench import upgrade
+from migrations import v001_workbench, v002_snapshot_store
 from src.config.resources import engine
 from src.config.settings import DEMO_PASSWORD
 from src.constants.roles import Role
 from src.domain.scenario import FIXTURES
 from src.models.cases import cases
 from src.models.users import users
+from src.services.cases import register
+from src.services.snapshots import insert_ignore
 from src.utils.passwords import hash_password
 
 
 def insert_new(db, table, key, values):
-    if db.dialect.name == "postgresql":
-        stmt = pg_insert(table).values(**values).on_conflict_do_nothing(index_elements=[key])
-    else:
-        stmt = mysql_insert(table).values(**values).on_duplicate_key_update(**{key: table.c[key]})
-    db.execute(stmt)
+    insert_ignore(db, table, values, key)
 
 
 def setup_schema():
     with engine.begin() as db:
-        upgrade(db)
+        v001_workbench.upgrade(db)
+        v002_snapshot_store.upgrade(db)
 
 
 def seed():
@@ -34,8 +31,14 @@ def seed():
                 insert_new(db, users, "username", {
                     "username": role.value, "role": role.value, "password_hash": hash_password(DEMO_PASSWORD),
                 })
+        seeded = set(db.execute(select(cases.c.code)).scalars())
         for fixture in FIXTURES:
-            insert_new(db, cases, "code", {**fixture, "created_by": "seed"})
+            if fixture["code"] not in seeded:
+                register(
+                    db, title=fixture["title"], description=fixture["description"],
+                    payload=fixture["payload"], expires_at=fixture.get("expires_at"),
+                    created_by="seed", code=fixture["code"],
+                )
         return {table.name: db.scalar(select(func.count()).select_from(table)) for table in (users, cases)}
 
 

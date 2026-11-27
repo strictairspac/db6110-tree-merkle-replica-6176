@@ -1,4 +1,8 @@
+from datetime import datetime, timedelta, timezone
 from itertools import cycle
+
+# Demo materials stay inspectable for a year before the sweeper may release them.
+EXPIRES = int(datetime(2027, 11, 24, 8, 40, tzinfo=timezone(timedelta(hours=8))).timestamp())
 
 
 def _reference():
@@ -23,6 +27,7 @@ FIXTURES = [
         "code": "ST-XH-1124",
         "title": "西河片区晨班副本点验",
         "description": "核对 48 株现场巡检副本，定位旧版、缺株、孤立行与同版冲突。",
+        "expires_at": EXPIRES,
         "payload": {
             "epoch": "2026-11-24T08:40+08:00",
             "replica_epoch": "2026-11-24T08:40+08:00",
@@ -34,6 +39,7 @@ FIXTURES = [
         "code": "ST-DC-1124",
         "title": "东城调序后保持一致",
         "description": "终端将同一快照按逆序导出，两边的 Merkle 根仍然一致。",
+        "expires_at": EXPIRES,
         "payload": {
             "epoch": "2026-11-24T09:15+08:00",
             "replica_epoch": "2026-11-24T09:15+08:00",

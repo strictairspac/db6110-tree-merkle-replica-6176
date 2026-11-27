@@ -8,6 +8,7 @@ from src.constants.job_state import JobState
 from src.domain import scenario
 from src.models.cases import cases
 from src.models.runs import runs
+from src.services import snapshots as store
 from src.services.audit import record
 from src.utils.serial import content_digest
 
@@ -23,7 +24,8 @@ def service_one():
         task = db.execute(statement).mappings().first()
         if task is None:
             return False
-        payload = db.scalar(select(cases.c.payload).where(cases.c.id == task["case_id"]))
+        shallow = db.scalar(select(cases.c.payload).where(cases.c.id == task["case_id"]))
+        payload = store.hydrate(db, shallow)
         try:
             result = scenario.run(payload, task["parameter"], db)
             output = {"status": JobState.DONE, "result": result, "digest": content_digest(result)}
@@ -57,4 +59,5 @@ def fail(job_failure):
 
 def finish(db, run_id, output):
     db.execute(update(runs).where(runs.c.id == run_id).values(**output, finished_at=int(time())))
+    store.unpin_run(db, run_id)
     record(db, str(output["status"]), "worker", "run", run_id)

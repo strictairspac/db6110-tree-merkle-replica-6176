@@ -4,6 +4,10 @@ from .fixtures import FIXTURES
 from .merkle import EMPTY, KeyTree, compare
 from .snapshot import parse_snapshot
 
+# Payloads stored on a case carry this marker instead of full snapshot rows;
+# the rows live once in the shared snapshot store under the given digest.
+MARKER = "$snapshot"
+
 
 CONFIG = {
     "title": "青徊园护·行道树副本点验",
@@ -33,7 +37,10 @@ def normalize(payload):
         raise ValueError("epoch 和 replica_epoch 须为带时区的 ISO 8601 时间") from None
     if epochs[0] != epochs[1]:
         raise ValueError("两侧基准时间不同，先导出同一水位的养护快照")
-    return parse_snapshot(payload.get("reference"), "reference"), parse_snapshot(payload.get("replica"), "replica")
+    reference, replica = payload.get("reference"), payload.get("replica")
+    if isinstance(reference, dict) or isinstance(replica, dict):
+        raise ValueError("快照内容已释放，请重新登记包含完整养护记录的快照")
+    return parse_snapshot(reference, "reference"), parse_snapshot(replica, "replica")
 
 
 def validate(payload):

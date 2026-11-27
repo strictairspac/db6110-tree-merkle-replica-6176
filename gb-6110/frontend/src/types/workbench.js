@@ -1,6 +1,9 @@
 /**
- * @typedef {{id:number, code:string, title:string, description:string, payload:Object, created_by:string}} Case
- * @typedef {{id:number, case_id:number, case_title:string, status:string, parameter:number, result:Object|null}} Run
+ * @typedef {{id:number, code:string, title:string, description:string, payload:Object, created_by:string,
+ *   expires_at:number|null, snapshot_digests:Object|null}} Case
+ * @typedef {{side:string, digest:string, state:string, label:string}} SnapshotState
+ * @typedef {{id:number, case_id:number, case_title:string, status:string, parameter:number, result:Object|null,
+ *   snapshots:SnapshotState[]}} Run
  * @typedef {{run_id:number, actor:string, note:string, created_at:number}} Review
  */
 

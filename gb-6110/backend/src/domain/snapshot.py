@@ -1,6 +1,7 @@
 import json
 import re
 from dataclasses import dataclass
+from hashlib import sha256
 
 
 @dataclass(frozen=True)
@@ -43,3 +44,14 @@ def parse_snapshot(rows, name):
             raise ValueError("修订号须为 1 至 1000000")
         snapshot[tree] = Entry(tree, street, status, revision)
     return snapshot
+
+
+def canonical_form(snapshot):
+    """Digest and storage rows for a parsed snapshot, independent of input order."""
+    entries = [snapshot[key] for key in sorted(snapshot)]
+    digest = sha256(b"snapshot:" + b"\0".join(entry.canonical() for entry in entries)).hexdigest()
+    rows = [
+        {"tree": entry.tree, "street": entry.street, "status": entry.status, "revision": entry.revision}
+        for entry in entries
+    ]
+    return digest, rows
